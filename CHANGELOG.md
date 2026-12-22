@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2 — 2026-12-22
+
+- Clarified standalone seeking feedback as Playback time / Czas odtwarzania; preserved Elapsed / Upłynęło in full summaries.
+- Waited for a changed title after next/previous commands instead of announcing the previous track. Repeated skips invalidate older callbacks; muted commands stay silent and the monitor does not repeat the confirmed title.
+- Kept volume feedback immediate and bounded track-title waiting to four seconds.
+- Documented that the tested XMPlay 3.8.4 interfaces do not provide a reliable equalizer on/off state; retained the generic toggle confirmation.
+- Added track-feedback regressions and an isolated real-player acceptance helper.
+
 ## 1.4.1 — 2026-11-15
 
 - Refreshed track/time summaries whenever XMPlay regains focus.
