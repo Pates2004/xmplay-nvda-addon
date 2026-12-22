@@ -5,7 +5,7 @@
 	<title>Dostępność XMPlay</title>
 </head>
 <body>
-	<h1>Dostępność XMPlay 1.4.1</h1>
+	<h1>Dostępność XMPlay 1.4.2</h1>
 	<p>Dodatek udostępnia w NVDA niestandardowy, oparty na skórkach interfejs XMPlay. Automatycznie odczytuje zmiany odtwarzania i daje standardowe, dostępne centrum sterowania ze stanem odtwarzania, przeszukiwalną playlistą, szczegółami zaznaczonego pliku, sterowaniem odtwarzaniem i głośnością, informacjami o utworze oraz dostępnym wyborem plików.</p>
 	<h2>Pierwsze kroki</h2>
 	<p>Gdy fokus znajduje się w XMPlay, naciśnij <kbd>NVDA+Shift+X</kbd>. Otworzy się dostępne centrum sterowania, a fokus trafi do pola wyszukiwania playlisty. Klawiszem Tab przejdziesz do playlisty, szczegółów zaznaczonego utworu i wszystkich przycisków. Enter lub przycisk Odtwórz zaznaczony uruchamia wybrany utwór. Escape zamyka okno.</p>
@@ -42,7 +42,9 @@
 	<p>Skróty odtwarzania działają tylko w głównym oknie ze skórką i jego panelach. W ustawieniach, oknach wyboru plików, polach edycji, oknie informacji oraz menu spacja, strzałki i litery zachowują zwykłe działanie. Natywne polecenia otwierające okna dialogowe są przekazywane bezpośrednio do XMPlay. Polecenia odczytu informacji pozostają dostępne również w oknach dialogowych.</p>
 	<p>Dodatek zawiera pełny polski interfejs oraz przetłumaczone komunikaty błędów backendu. Oryginalne wizualne ustawienia XMPlay i zewnętrzne wtyczki zachowują własny język. Opcjonalne objaśnienia oraz podpowiedź pola wyszukiwania playlisty można ukryć polem Pokazuj opcjonalne wskazówki; wybór jest zapamiętywany między uruchomieniami.</p>
 	<p>Operacje plikowe i żądania informacji o utworze trafiają do wybranego procesu XMPlay. Osobno uruchomione odtwarzacze zachowują oddzielne cele operacji. Połączenie DDE w Unicode zachowuje nazwy plików ze znakami spoza alfabetu angielskiego.</p>
-	<p>Gdy fokus jest w XMPlay, dodatek odczytuje aktualne przypisania skrótów z xmplay.ini. Skróty programu nie muszą więc mieć stałych klawiszy: na przykład przełączanie korektora przypisane do E zostanie wykryte jako E, a po przypisaniu tej czynności do innego klawisza zostanie wykryte właśnie tam. Obsługiwane działania odtwarzania, głośności, balansu, DSP, płynnych przejść i zapętlania są oznajmiane natychmiast. Jeśli dymek XMPlay zawiera dokładniejszą wartość albo stan włączony lub wyłączony, dodatek odczytuje właśnie dymek.</p>
+	<p>Gdy fokus jest w XMPlay, dodatek odczytuje aktualne przypisania skrótów z xmplay.ini. Skróty programu nie muszą więc mieć stałych klawiszy: na przykład przełączanie korektora przypisane do E zostanie wykryte jako E, a po przypisaniu tej czynności do innego klawisza zostanie wykryte właśnie tam. Obsługiwane wartości odtwarzania, głośności i balansu są oznajmiane natychmiast. Jeśli dymek XMPlay zawiera dokładniejszą wartość albo stan włączony lub wyłączony, dodatek odczytuje właśnie dymek.</p>
+	<p>Przewijanie zgłasza Czas odtwarzania. Pełne podsumowania zachowują etykiety Upłynęło, Pozostało i Czas trwania. Po poleceniu następnego lub poprzedniego utworu dodatek czeka na zmieniony tytuł, zamiast odczytywać poprzedni. Kolejne przełączenie zastępuje wcześniejszą oczekującą zapowiedź. Po czterech sekundach bez zmiany tytułu polecenie nie powtarza starego utworu. Oczekiwanie to nie opóźnia komunikatów głośności.</p>
+	<p>W XMPlay 3.8.4 sprawdzone interfejsy nie udostępniają dodatkom wiarygodnego stanu włączenia korektora. Potwierdzeniem pozostaje Przełączono korektor, chyba że jest dostępny czytelny dymek pomocy. Dodatek nie ustala stanu na podstawie wcześniejszych naciśnięć klawisza.</p>
 	<p>Dodatek komunikuje się z XMPlay przez natywne komunikaty sterujące, udokumentowane polecenia DDE i zgodny z Winampem interfejs stanu, dlatego działa niezależnie od wybranej skórki. XMPlay nie udostępnia dodatkom ustawienia języka, które można wykryć, dlatego nie ma opcji Zależny od języka XMPlay.</p>
 </body>
 </html>

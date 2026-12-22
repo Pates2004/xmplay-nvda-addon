@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: xmplayAccessibility 1.4.1\n"
+"Project-Id-Version: xmplayAccessibility 1.4.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-15 00:00+0100\n"
+"POT-Creation-Date: 2026-12-22 00:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,160 +17,164 @@ msgstr ""
 "Content-Type: text/plain; charset=CHARSET\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: addon\appModules\xmplay\__init__.py:45
-#: addon\appModules\xmplay\__init__.py:178
-#: addon\appModules\xmplay\__init__.py:181
+#: addon\appModules\xmplay\__init__.py:46
+#: addon\appModules\xmplay\__init__.py:196
+#: addon\appModules\xmplay\__init__.py:199
 #: addon\globalPlugins\xmplayAccessibility\__init__.py:15
 #: addon\globalPlugins\xmplayAccessibility\settingsPanel.py:22
 msgid "XMPlay"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:56
+#: addon\appModules\xmplay\__init__.py:59
 msgid "Track looping changed"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:57
+#: addon\appModules\xmplay\__init__.py:60
 msgid "Random play order changed"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:58
+#: addon\appModules\xmplay\__init__.py:61
 msgid "Playlist looping changed"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:59
+#: addon\appModules\xmplay\__init__.py:62
 msgid "Equalizer toggled"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:60
+#: addon\appModules\xmplay\__init__.py:63
 msgid "Reverb toggled"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:61
+#: addon\appModules\xmplay\__init__.py:64
 msgid "Auto amplification changed"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:62
+#: addon\appModules\xmplay\__init__.py:65
 msgid "ReplayGain mode changed"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:63
+#: addon\appModules\xmplay\__init__.py:66
 msgid "Crossfade toggled"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:64
+#: addon\appModules\xmplay\__init__.py:67
 msgid "DSP bypass toggled"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:139
-#: addon\appModules\xmplay\__init__.py:302
+#: addon\appModules\xmplay\__init__.py:154
+#: addon\appModules\xmplay\__init__.py:361
 #: addon\appModules\xmplay\dialogs.py:513
 #, python-brace-format
 msgid "Now playing: {title}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:146
-#: addon\appModules\xmplay\__init__.py:298
+#: addon\appModules\xmplay\__init__.py:164
+#: addon\appModules\xmplay\__init__.py:321
 #: addon\appModules\xmplay\dialogs.py:511
 #, python-brace-format
 msgid "Volume {volume}%"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:152
-#: addon\appModules\xmplay\__init__.py:300
+#: addon\appModules\xmplay\__init__.py:170
+#: addon\appModules\xmplay\__init__.py:323
 #, python-brace-format
 msgid "Balance {balance}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:195
+#: addon\appModules\xmplay\__init__.py:213
 msgid "XMPlay custom panel"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:302
-#: addon\appModules\xmplay\__init__.py:403
-#: addon\appModules\xmplay\__init__.py:449
-#: addon\appModules\xmplay\dialogs.py:81 addon\appModules\xmplay\dialogs.py:105
-#: addon\appModules\xmplay\dialogs.py:513
-msgid "No track loaded"
-msgstr ""
-
-#: addon\appModules\xmplay\__init__.py:306
-#: addon\appModules\xmplay\__init__.py:459
-#: addon\appModules\xmplay\dialogs.py:82 addon\appModules\xmplay\dialogs.py:112
-#: addon\appModules\xmplay\dialogs.py:519
+#: addon\appModules\xmplay\__init__.py:327
+#: addon\appModules\xmplay\__init__.py:463
 #, python-brace-format
-msgid "Elapsed: {elapsed}"
+msgid "Playback time: {elapsed}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:365
+#: addon\appModules\xmplay\__init__.py:419
 #: addon\appModules\xmplay\dialogs.py:309
 #, python-brace-format
 msgid "XMPlay operation failed: {error}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:392
-#: addon\appModules\xmplay\__init__.py:477
+#: addon\appModules\xmplay\__init__.py:455
+#: addon\appModules\xmplay\__init__.py:542
 #, python-brace-format
 msgid "Volume {volume}%; balance {balance}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:398
+#: addon\appModules\xmplay\__init__.py:461
 #: addon\appModules\xmplay\dialogs.py:296
 msgid "Loop mode changed"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:401
+#: addon\appModules\xmplay\__init__.py:466
 #, python-brace-format
 msgid "{state}. {title}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:442
+#: addon\appModules\xmplay\__init__.py:468
+#: addon\appModules\xmplay\__init__.py:514
+#: addon\appModules\xmplay\dialogs.py:81 addon\appModules\xmplay\dialogs.py:105
+#: addon\appModules\xmplay\dialogs.py:513
+msgid "No track loaded"
+msgstr ""
+
+#: addon\appModules\xmplay\__init__.py:507
 #, python-brace-format
 msgid "{title}. Track {current} of {total}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:443
+#: addon\appModules\xmplay\__init__.py:508
 #: addon\appModules\xmplay\dialogs.py:444
 #: addon\appModules\xmplay\dialogs.py:478
 #: addon\appModules\xmplay\dialogs.py:539
 msgid "Untitled track"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:460
+#: addon\appModules\xmplay\__init__.py:524
+#: addon\appModules\xmplay\dialogs.py:82 addon\appModules\xmplay\dialogs.py:112
+#: addon\appModules\xmplay\dialogs.py:519
+#, python-brace-format
+msgid "Elapsed: {elapsed}"
+msgstr ""
+
+#: addon\appModules\xmplay\__init__.py:525
 #: addon\appModules\xmplay\dialogs.py:83 addon\appModules\xmplay\dialogs.py:113
 #: addon\appModules\xmplay\dialogs.py:520
 #, python-brace-format
 msgid "Remaining: {remaining}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:461
+#: addon\appModules\xmplay\__init__.py:526
 #: addon\appModules\xmplay\dialogs.py:84 addon\appModules\xmplay\dialogs.py:114
 #: addon\appModules\xmplay\dialogs.py:521
 #, python-brace-format
 msgid "Total duration: {total}"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:490
+#: addon\appModules\xmplay\__init__.py:555
 #: addon\appModules\xmplay\dialogs.py:164
 msgid "No information is available for this section."
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:495
+#: addon\appModules\xmplay\__init__.py:560
 msgid "XMPlay general track information"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:498
+#: addon\appModules\xmplay\__init__.py:563
 msgid "XMPlay message and tags"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:501
+#: addon\appModules\xmplay\__init__.py:566
 msgid "XMPlay samples"
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:514
+#: addon\appModules\xmplay\__init__.py:579
 msgid "No readable text was detected in this XMPlay window."
 msgstr ""
 
-#: addon\appModules\xmplay\__init__.py:515
+#: addon\appModules\xmplay\__init__.py:580
 msgid "XMPlay window text"
 msgstr ""
 

@@ -5,7 +5,7 @@
 	<title>XMPlay Accessibility</title>
 </head>
 <body>
-	<h1>XMPlay Accessibility 1.4.1</h1>
+	<h1>XMPlay Accessibility 1.4.2</h1>
 	<p>This add-on makes the custom-skinned XMPlay interface usable with NVDA. It reads playback changes automatically and provides a standard accessible control center containing playback status, a searchable playlist, selected-file details, transport controls, volume controls, track information, and accessible file pickers.</p>
 	<h2>Getting started</h2>
 	<p>While XMPlay has focus, press <kbd>NVDA+Shift+X</kbd>. The accessible control center opens with focus in the playlist search box. Press Tab to reach the playlist, selected-track details, and all controls. Press Enter or use the Play selected button to play the highlighted track. Escape closes the window.</p>
@@ -42,7 +42,9 @@
 	<p>Playback shortcuts are active only on the main skinned player and its panels. In Options, file dialogs, text fields, information windows and menus, Space, arrows and letters retain their normal behavior. Native actions that open dialogs are passed directly to XMPlay. Information commands remain available in dialogs.</p>
 	<p>The add-on includes a complete Polish interface and translated backend error messages. The original visual XMPlay settings and external plugins retain their own interface language. Optional usage hints and the playlist search placeholder can be hidden with the Show optional usage hints checkbox; the choice is saved between sessions.</p>
 	<p>File operations and track-information requests are sent to the selected XMPlay process. Separate running players keep separate destinations. Unicode DDE preserves filenames containing non-ASCII characters.</p>
-	<p>When XMPlay has focus, the add-on reads the current shortcut assignments from xmplay.ini. Native shortcuts therefore do not need fixed keys: for example, an Equalizer toggle assigned to E is detected as E, and the same action assigned to another key is detected there instead. Supported playback, volume, balance, DSP, crossfade, and looping actions are announced immediately. XMPlay help bubbles are used when they provide a more exact value or on/off state.</p>
+	<p>When XMPlay has focus, the add-on reads the current shortcut assignments from xmplay.ini. Native shortcuts therefore do not need fixed keys: for example, an Equalizer toggle assigned to E is detected as E, and the same action assigned to another key is detected there instead. Supported playback, volume and balance values are announced immediately. XMPlay help bubbles are used when they provide a more exact value or on/off state.</p>
+	<p>Seeking reports Playback time. Full summaries retain Elapsed, Remaining and Total duration. Next/previous commands wait for a changed title instead of announcing the previous track. Repeated skips supersede earlier pending announcements. After four seconds without a changed title, the command stays silent rather than repeating the old track. This wait does not delay volume feedback.</p>
+	<p>In XMPlay 3.8.4, the interfaces tested by this add-on do not expose a reliable equalizer on/off state. The confirmation remains Equalizer toggled unless readable help text is available. The add-on does not infer the state from previous key presses.</p>
 	<p>The add-on communicates with XMPlay through its native control messages, documented DDE commands, and Winamp-compatible status interface, so it works independently of the selected skin. XMPlay does not expose a language setting that the add-on can detect, so there is no Follow XMPlay choice.</p>
 </body>
 </html>

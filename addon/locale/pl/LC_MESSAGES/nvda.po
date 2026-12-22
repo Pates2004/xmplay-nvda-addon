@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: xmplayAccessibility 1.4.1\n"
-"PO-Revision-Date: 2026-11-15 00:00+0100\n"
+"Project-Id-Version: xmplayAccessibility 1.4.2\n"
+"PO-Revision-Date: 2026-12-22 00:00+0100\n"
 "Last-Translator: Pates and OpenAI Codex\n"
 "Language-Team: Polish\n"
 "Language: pl_PL\n"
@@ -216,6 +216,9 @@ msgstr "Odtwarzaj lub &wstrzymaj"
 
 msgid "Playback status"
 msgstr "Stan odtwarzania"
+
+msgid "Playback time: {elapsed}"
+msgstr "Czas odtwarzania: {elapsed}"
 
 msgid "Playing"
 msgstr "Odtwarzanie"

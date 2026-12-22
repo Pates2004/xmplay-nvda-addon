@@ -114,6 +114,15 @@ class PlaybackFormattingTest(unittest.TestCase):
 		error = backend.XMPlayError("XMPlay did not answer control command {command}", command=80)
 		self.assertEqual(dialogs.format_error(error), "XMPlay nie odpowiedział na polecenie sterujące 80")
 
+	def test_polish_full_summary_retains_elapsed_wording(self):
+		catalog = gettext.translation("nvda", localedir=ROOT / "addon/locale", languages=["pl"])
+		with mock.patch.object(self.dialogs, "_", side_effect=catalog.gettext):
+			self.assertEqual(self.dialogs.format_focus_status(self.status()),
+				"Utwór: Artist - Title.mp3. Stan: Odtwarzanie. Upłynęło: 0:19. "
+				"Pozostało: 2:54. Czas trwania: 3:14")
+		self.assertEqual(catalog.gettext("Playback time: {elapsed}").format(elapsed="0:16"),
+			"Czas odtwarzania: 0:16")
+
 
 if __name__ == "__main__":
 	unittest.main()
