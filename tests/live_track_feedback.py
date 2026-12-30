@@ -159,16 +159,18 @@ def main():
 			natural_advance_one_current_title=True,
 			real_player_metadata=True, foreground_and_speech_host_simulated=True)))
 	finally:
-		if args.trace:
-			args.trace.write_text(json.dumps(trace, indent=2), encoding="utf-8")
-		if process.poll() is None:
-			try:
-				controller.command(10)
-				process.wait(timeout=3)
-			except (module.XMPlayError, subprocess.TimeoutExpired):
-				if process.poll() is None:
-					process.terminate()
+		try:
+			if process.poll() is None:
+				try:
+					controller.command(10)
 					process.wait(timeout=3)
+				except (module.XMPlayError, subprocess.TimeoutExpired):
+					if process.poll() is None:
+						process.terminate()
+						process.wait(timeout=3)
+		finally:
+			if args.trace:
+				args.trace.write_text(json.dumps(trace, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
