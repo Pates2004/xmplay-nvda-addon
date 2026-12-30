@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 
 import ui
 import wx
@@ -19,6 +20,7 @@ from .backend import (
 	XMPlayController,
 	XMPlayError,
 )
+from .feedback import PlaybackFeedback
 
 
 def format_error(error: Exception) -> str:
@@ -195,6 +197,7 @@ class ControlCenterDialog(wx.Dialog):
 		self._operation_pending = False
 		self._cancel_event = threading.Event()
 		self._closed = False
+		self._playback_feedback = PlaybackFeedback()
 		self.SetEscapeId(wx.ID_CLOSE)
 
 		panel = wx.Panel(self)
@@ -334,6 +337,7 @@ class ControlCenterDialog(wx.Dialog):
 		if self._closed:
 			return
 		self._closed = True
+		self._playback_feedback.cancel()
 		self._cancel_event.set()
 		self._load_generation += 1
 
@@ -368,6 +372,7 @@ class ControlCenterDialog(wx.Dialog):
 			threading.Thread(target=target, args=args, daemon=True).start()
 		except Exception as error:
 			self._end_operation()
+			self._playback_feedback.cancel()
 			self._error(error)
 
 	def refresh_all(self, event=None):
@@ -487,14 +492,20 @@ class ControlCenterDialog(wx.Dialog):
 			self.status.SetValue(_("XMPlay is unavailable: {error}").format(error=format_error(error)))
 			return None
 		self.status.SetValue(format_status(status))
+		if self._playback_feedback.baseline is None:
+			self._playback_feedback.reset(status)
 		return status
 
 	def _command(self, key_id: int, announcement: str | None = None, report: str = "status"):
 		if not self._begin_operation():
 			return
+		if report == "track":
+			self._prepare_track_feedback()
 		try:
 			self.controller.command(key_id)
 		except XMPlayError as error:
+			if report == "track":
+				self._playback_feedback.cancel()
 			self._error(error)
 			return
 		finally:
@@ -505,12 +516,18 @@ class ControlCenterDialog(wx.Dialog):
 		if self._closed:
 			return
 		status = self._refresh_status()
+		if not status and report == "track":
+			self._playback_feedback.cancel()
+			return
+		if status and report == "track":
+			self._check_track_feedback(self._playback_feedback.generation, status)
+			return
+		if status and report == "playback":
+			self._playback_feedback.reset(status)
 		if announcement:
 			self._feedback(announcement)
 		elif status and report == "volume":
 			self._feedback(_("Volume {volume}%").format(volume=status.volume_percent))
-		elif status and report == "track":
-			self._feedback(_("Now playing: {title}").format(title=status.title or _("No track loaded")))
 		elif status and report == "time":
 			remaining_ms = max(0, status.length_seconds * 1000 - status.position_ms)
 			self._feedback(
@@ -527,6 +544,32 @@ class ControlCenterDialog(wx.Dialog):
 		elif status:
 			self._feedback(state_text(status.state))
 
+	def _prepare_track_feedback(self):
+		previous = self._refresh_status()
+		if previous:
+			self._playback_feedback.begin_track_change(
+				previous, time.monotonic(), announce=get_setting("announceCommandFeedback"),
+			)
+		else:
+			self._playback_feedback.cancel()
+
+	def _check_track_feedback(self, token: int, current: Status | None = None):
+		feedback = self._playback_feedback
+		if self._closed or not feedback.pending or token != feedback.generation:
+			return
+		current = current or self._refresh_status()
+		if not current:
+			feedback.cancel()
+			return
+		update = feedback.observe(current, time.monotonic())
+		if self.IsActive():
+			if update.track:
+				self._feedback(_("Now playing: {title}").format(title=update.track.title))
+			elif update.state is not None:
+				self._feedback(state_text(update.state))
+		if feedback.pending:
+			wx.CallLater(40, self._check_track_feedback, token)
+
 	def _on_play_selected(self, event):
 		if self._closed or self._operation_pending or self._playlist_loading:
 			return
@@ -536,6 +579,7 @@ class ControlCenterDialog(wx.Dialog):
 			return
 		if not self._begin_operation():
 			return
+		self._prepare_track_feedback()
 		self._feedback(_("Starting {title}").format(title=track.title or _("Untitled track")))
 		self._start_operation_worker(self._play_selected, (track,))
 
@@ -552,9 +596,10 @@ class ControlCenterDialog(wx.Dialog):
 		if self._closed:
 			return
 		if error:
+			self._playback_feedback.cancel()
 			self._error(error)
 			return
-		wx.CallLater(220, self._after_command, None, "track")
+		self._after_command(None, "track")
 
 	def _on_info(self, event):
 		try:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import types
+from dataclasses import replace
 import threading
 import unittest
 from unittest import mock
@@ -32,33 +33,78 @@ class ControlCenterLifecycleTest(unittest.TestCase):
 		dialog.selection_details = mock.Mock()
 		dialog._error = mock.Mock()
 		dialog._feedback = mock.Mock()
+		dialog.IsActive = mock.Mock(return_value=True)
+		dialog.controller = mock.Mock()
+		dialog.controller.status.return_value = self.backend.Status(1, "Previous track", 10000, 180, 50, 0, 0, 3, 44, 128, 2)
+		dialog.status = mock.Mock()
+		dialog._playback_feedback = self.dialogs.PlaybackFeedback(dialog.controller.status.return_value)
 		return dialog
 
 	def test_play_selected_callback_refreshes_and_reports_current_track(self):
 		dialog = self.dialog()
 		track = self.backend.Track(2, "Selected track", "selected.mp3")
+		previous = dialog.controller.status.return_value
+		dialog._playback_feedback.begin_track_change(previous, 0)
 		dialog._refresh_status = mock.Mock(
-			return_value=types.SimpleNamespace(title="Current track"),
+			return_value=replace(previous, title="Current track", playlist_position=2),
 		)
 		dialog._after_command = mock.Mock(wraps=dialog._after_command)
 
-		def execute_callback(delay, callback, *args):
-			return callback(*args)
-
-		with mock.patch.object(
-			self.dialogs.wx,
-			"CallLater",
-			side_effect=execute_callback,
-			create=True,
-		) as call_later:
+		with (
+			mock.patch.object(self.dialogs.time, "monotonic", return_value=0) as clock,
+			mock.patch.object(self.dialogs.wx, "CallLater", create=True) as call_later,
+		):
 			dialog._finish_play_selected(track, None)
+			dialog._feedback.assert_not_called()
+			_, callback, token = call_later.call_args.args
+			clock.return_value = 0.25
+			callback(token)
 
-		self.assertEqual(call_later.call_args.args[0], 220)
+		self.assertEqual(call_later.call_args.args[0], 40)
 		dialog._after_command.assert_called_once_with(None, "track")
-		dialog._refresh_status.assert_called_once_with()
+		self.assertEqual(dialog._refresh_status.call_count, 2)
 		dialog._feedback.assert_called_once_with("Now playing: Current track")
 		dialog.btn_play_selected.Enable.assert_called_once_with(True)
 		dialog._error.assert_not_called()
+
+	def test_next_button_drops_stale_title_and_loading_states(self):
+		dialog = self.dialog()
+		previous = dialog.controller.status.return_value
+		current = replace(previous, title="Actual next track", playlist_position=1)
+		dialog.controller.status.side_effect = [previous, replace(current, state=0)]
+		with (
+			mock.patch.object(self.dialogs.time, "monotonic", return_value=0) as clock,
+			mock.patch.object(self.dialogs.wx, "CallLater", create=True),
+		):
+			dialog._command(128, report="track")
+			dialog._feedback.assert_not_called()
+			dialog.controller.status.side_effect = None
+			dialog.controller.status.return_value = current
+			token = dialog._playback_feedback.generation
+			clock.return_value = 0.1
+			dialog._check_track_feedback(token)
+			clock.return_value = 0.35
+			dialog._check_track_feedback(token)
+		dialog._feedback.assert_called_once_with("Now playing: Actual next track")
+		dialog.controller.command.assert_called_once_with(128)
+
+	def test_delayed_track_callback_is_cancelled_on_close(self):
+		dialog = self.dialog()
+		dialog._playback_feedback.begin_track_change(dialog.controller.status.return_value, 0)
+		token = dialog._playback_feedback.generation
+		dialog._refresh_status = mock.Mock()
+		dialog._cancel_work()
+		dialog._check_track_feedback(token)
+		dialog._refresh_status.assert_not_called()
+		dialog._feedback.assert_not_called()
+
+	def test_failed_post_command_status_cancels_pending_dialog_feedback(self):
+		dialog = self.dialog()
+		dialog._playback_feedback.begin_track_change(dialog.controller.status.return_value, 0)
+		dialog._refresh_status = mock.Mock(return_value=None)
+		dialog._after_command(None, "track")
+		self.assertIsNone(dialog._playback_feedback.pending)
+		dialog._feedback.assert_not_called()
 
 	def test_refresh_after_close_does_not_touch_controls_or_start_work(self):
 		dialog = self.dialog()
@@ -153,7 +199,7 @@ class ControlCenterLifecycleTest(unittest.TestCase):
 		thread.assert_called_once()
 		thread.return_value.start.assert_called_once_with()
 		dialog.controller.command.assert_not_called()
-		dialog._refresh_status.assert_not_called()
+		dialog._refresh_status.assert_called_once_with()
 		self.assertTrue(dialog._operation_pending)
 		dialog.btn_play_selected.Enable.assert_called_once_with(False)
 

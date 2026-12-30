@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 import time
 
@@ -41,6 +40,7 @@ from .dialogs import (
 	localize_info_text,
 	state_text,
 )
+from .feedback import PlaybackFeedback, PlaybackUpdate
 
 
 SCRIPT_CATEGORY = _("XMPlay")
@@ -48,7 +48,6 @@ SCRIPT_CATEGORY = _("XMPlay")
 MONITOR_INTERVAL_MS = 250
 SHORTCUT_RELOAD_INTERVAL_SECONDS = 2
 TRACK_CHANGE_RECHECK_MS = 40
-TRACK_CHANGE_TIMEOUT_SECONDS = 4
 
 _VOLUME_ACTIONS = frozenset((512, 513, 523))
 _BALANCE_ACTIONS = frozenset((519, 520))
@@ -70,14 +69,6 @@ _IMMEDIATE_ACTIONS = (
 	_VOLUME_ACTIONS | _BALANCE_ACTIONS | _PLAYBACK_ACTIONS | _TRACK_ACTIONS
 	| _TIME_ACTIONS | _ACTION_FEEDBACK.keys()
 )
-
-
-@dataclass(frozen=True)
-class _PendingTrackChange:
-	token: int
-	previous_title: str
-	deadline: float
-	announce: bool
 
 
 class AppModule(appModuleHandler.AppModule):
@@ -106,14 +97,13 @@ class AppModule(appModuleHandler.AppModule):
 		self._shortcuts_mtime_ns: int | None = None
 		self._last_shortcut_check = 0.0
 		self._help_announcement_counter = 0
-		self._track_change_token = 0
-		self._pending_track_change: _PendingTrackChange | None = None
+		self._playback_feedback = PlaybackFeedback()
 		self._reload_native_shortcuts(force=True)
 		self._schedule_monitor()
 
 	def terminate(self):
 		self._terminated = True
-		self._pending_track_change = None
+		self._playback_feedback.cancel()
 		if self._monitor and self._monitor.IsRunning():
 			self._monitor.Stop()
 		self._monitor = None
@@ -143,20 +133,9 @@ class AppModule(appModuleHandler.AppModule):
 				current = self.controller.status()
 				previous = self._last_status
 				self._last_status = current
+				update = self._format_playback_update(self._playback_feedback.observe(current, time.monotonic()))
+				messages = [update] if update else []
 				if previous:
-					messages = []
-					if (
-						get_setting("announceTrackChanges")
-						and self._pending_track_change is None
-						and current.title
-						and current.title != previous.title
-					):
-						messages.append(_("Now playing: {title}").format(title=current.title))
-					if (
-						get_setting("announcePlaybackState") and current.state != previous.state
-						and self._pending_track_change is None
-					):
-						messages.append(state_text(current.state))
 					if (
 						get_setting("announceVolumeChanges")
 						and current.volume_percent != previous.volume_percent
@@ -171,8 +150,8 @@ class AppModule(appModuleHandler.AppModule):
 								balance=balance_text(current.balance_percent),
 							)
 						)
-					if messages:
-						ui.message(". ".join(messages))
+				if messages:
+					ui.message(". ".join(messages))
 		except Exception:
 			log.debugWarning("XMPlay status monitor failed", exc_info=True)
 		finally:
@@ -185,11 +164,14 @@ class AppModule(appModuleHandler.AppModule):
 			self._last_status = self.controller.status()
 		except XMPlayError:
 			self._last_status = None
+		self._playback_feedback.reset(self._last_status)
 
 	def _update_main_window_summary(self, obj):
 		try:
 			status = self.controller.status()
 			self._last_status = status
+			if self._playback_feedback.baseline is None:
+				self._playback_feedback.reset(status)
 			obj.name = (
 				format_focus_status(status)
 				if get_setting("announceFocusSummary")
@@ -298,7 +280,7 @@ class AppModule(appModuleHandler.AppModule):
 			# A timeout can occur after processing a command. Replaying the key
 			# could toggle it again or repeat earlier actions from the same binding.
 			self._show_error(error)
-			self._pending_track_change = None
+			self._playback_feedback.cancel()
 			return
 		self._report_native_shortcut(actions)
 
@@ -310,9 +292,13 @@ class AppModule(appModuleHandler.AppModule):
 			# otherwise the periodic monitor would speak the same action later.
 			status = self._get_status()
 			if not status:
+				if action_set & _TRACK_ACTIONS:
+					self._playback_feedback.cancel()
 				return
-		if action_set & _TRACK_ACTIONS and self._pending_track_change:
-			self._check_track_change(self._pending_track_change.token, status)
+		if action_set & _TRACK_ACTIONS and self._playback_feedback.pending:
+			self._check_track_change(self._playback_feedback.generation, status)
+		elif action_set & _PLAYBACK_ACTIONS and status:
+			self._playback_feedback.reset(status)
 		if not get_setting("announceCommandFeedback"):
 			return
 		messages = []
@@ -321,7 +307,7 @@ class AppModule(appModuleHandler.AppModule):
 				messages.append(_("Volume {volume}%").format(volume=status.volume_percent))
 			if action_set & _BALANCE_ACTIONS:
 				messages.append(_("Balance {balance}").format(balance=balance_text(status.balance_percent)))
-			if action_set & _PLAYBACK_ACTIONS:
+			if action_set & _PLAYBACK_ACTIONS and not action_set & _TRACK_ACTIONS:
 				messages.append(state_text(status.state))
 			if action_set & _TIME_ACTIONS:
 				messages.append(_("Playback time: {elapsed}").format(elapsed=format_time(status.position_ms)))
@@ -334,36 +320,37 @@ class AppModule(appModuleHandler.AppModule):
 
 	def _begin_track_change(self):
 		previous = self._get_status()
-		self._track_change_token += 1
-		self._pending_track_change = (
-			_PendingTrackChange(
-				token=self._track_change_token,
-				previous_title=previous.title,
-				deadline=time.monotonic() + TRACK_CHANGE_TIMEOUT_SECONDS,
-				announce=get_setting("announceCommandFeedback"),
+		if previous:
+			self._playback_feedback.begin_track_change(
+				previous, time.monotonic(), announce=get_setting("announceCommandFeedback"),
 			)
-			if previous else None
-		)
+		else:
+			self._playback_feedback.cancel()
 
 	def _check_track_change(self, token: int, current: Status | None = None):
-		pending = self._pending_track_change
-		if self._terminated or not pending or pending.token != token:
+		feedback = self._playback_feedback
+		if self._terminated or not feedback.pending or feedback.generation != token:
 			return
 		current = current or self._get_status()
 		if not current:
-			self._pending_track_change = None
+			feedback.cancel()
 			return
-		# Playlist position can advance before the loaded track title. Never
-		# announce the old title just because its index has already changed.
-		if current.title and current.title != pending.previous_title:
-			self._pending_track_change = None
-			if pending.announce and get_setting("announceCommandFeedback") and self._is_xmplay_foreground():
-				ui.message(_("Now playing: {title}").format(title=current.title))
+		update = feedback.observe(current, time.monotonic())
+		if self._is_xmplay_foreground():
+			text = self._format_playback_update(update)
+			if text:
+				ui.message(text)
+		if feedback.pending:
+			core.callLater(TRACK_CHANGE_RECHECK_MS, self._check_track_change, token)
+
+	def _format_playback_update(self, update: PlaybackUpdate) -> str | None:
+		if update.command and not get_setting("announceCommandFeedback"):
 			return
-		if time.monotonic() >= pending.deadline:
-			self._pending_track_change = None
-			return
-		core.callLater(TRACK_CHANGE_RECHECK_MS, self._check_track_change, token)
+		if update.track and (update.command or get_setting("announceTrackChanges")):
+			return _("Now playing: {title}").format(title=update.track.title)
+		elif update.state is not None and (update.command or get_setting("announcePlaybackState")):
+			return state_text(update.state)
+		return None
 
 	def _report_action_fallback(self, help_counter: int, feedback: list[str]):
 		if (
@@ -434,7 +421,7 @@ class AppModule(appModuleHandler.AppModule):
 			self.controller.command(key_id)
 		except XMPlayError as error:
 			if report == "track":
-				self._pending_track_change = None
+				self._playback_feedback.cancel()
 			self._show_error(error)
 			return
 		self._report_after_command(report)
@@ -442,12 +429,16 @@ class AppModule(appModuleHandler.AppModule):
 	def _report_after_command(self, report: str):
 		status = self._get_status()
 		if not status:
+			if report == "track":
+				self._playback_feedback.cancel()
 			return
 		if report == "track":
-			pending = self._pending_track_change
+			pending = self._playback_feedback.pending
 			if pending:
 				self._check_track_change(pending.token, status)
 			return
+		if report == "status":
+			self._playback_feedback.reset(status)
 		if not get_setting("announceCommandFeedback"):
 			return
 		if report == "volume":

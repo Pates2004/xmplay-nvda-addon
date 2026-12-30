@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.3 — 2026-12-30
+
+- Fixed track feedback completing on the first changed title while XMPlay was still loading. Native shortcuts and automatic monitoring now share a confirmed baseline and settle title, duration and playback state before announcing the track.
+- Filtered brief loading stops, preventing transient Stopped / Playing messages around track changes. Explicit playback and volume commands keep immediate feedback.
+- Applied the same transition rules to control-center next/previous and selected-track playback; delayed feedback requires a live, active dialog.
+- Preserved independent track/state preferences, muted-command consumption and combined simultaneous monitor feedback.
+- Added regressions for stale pre-command samples, metadata changes, loading states and real control actions. Expanded native acceptance checks to include automatic completion of a track.
+
 ## 1.4.2 — 2026-12-22
 
 - Clarified standalone seeking feedback as Playback time / Czas odtwarzania; preserved Elapsed / Upłynęło in full summaries.

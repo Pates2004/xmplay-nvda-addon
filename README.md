@@ -17,7 +17,7 @@ An English and Polish NVDA add-on that makes the custom-skinned XMPlay 3.8.x int
 
 ## Installation
 
-Download the package from [GitHub Releases](https://github.com/Pates2004/xmplay-nvda-addon/releases/latest) or build it locally. Open `xmplayAccessibility-1.4.2.nvda-addon`, confirm installation in NVDA, and restart NVDA. With XMPlay focused, press `NVDA+Shift+X` to open the accessible control center.
+Download the package from [GitHub Releases](https://github.com/Pates2004/xmplay-nvda-addon/releases/latest) or build it locally. Open `xmplayAccessibility-1.4.3.nvda-addon`, confirm installation in NVDA, and restart NVDA. With XMPlay focused, press `NVDA+Shift+X` to open the accessible control center.
 
 ## Settings and commands
 
@@ -31,7 +31,7 @@ Polish covers the add-on's controls, status reports, command descriptions, and b
 
 Keyboard-command feedback and automatically detected changes have separate switches. Turning off keyboard feedback also prevents the same action from being repeated later by the monitor. Multiple simultaneous changes and supported multi-action shortcuts are announced together. The focus summary is refreshed whenever the main player regains focus.
 
-Seeking reports **Playback time**, while full summaries retain **Elapsed**, **Remaining**, and **Total duration**. After a next/previous command, the add-on waits for a changed title instead of announcing the previous track. Repeated skips supersede earlier pending announcements. Volume feedback remains immediate. If no changed title appears within four seconds, the command does not repeat the old title.
+Seeking reports **Playback time**, while full summaries retain **Elapsed**, **Remaining**, and **Total duration**. Track changes use a confirmed playback baseline, separate from raw status reads. Native shortcuts, add-on commands, the control center and automatic changes wait until the new title and playing/paused state remain consistent for 200 ms. Brief loading stops are filtered, so they do not produce a stopped/playing sequence around the title. Repeated skips supersede earlier pending announcements. Explicit Stop, Pause and volume commands retain immediate feedback. An isolated stop detected by the monitor is confirmed after 350 ms; track loading waits at most four seconds and never repeats the old title as a fallback.
 
 XMPlay 3.8.4 does not return a reliable equalizer on/off state through the interfaces tested by this add-on. Equalizer shortcuts therefore retain the **Equalizer toggled** confirmation unless XMPlay provides readable help text. The add-on does not infer an absolute state from the number of key presses.
 
@@ -53,7 +53,7 @@ Run:
 .\build.ps1
 ```
 
-The build validates Python syntax, checks that every message has a Polish translation, compiles the gettext catalog, runs the test suite, and creates `Installfiles/xmplayAccessibility-1.4.2.nvda-addon` inside the repository. A second validator checks the archive, source parity, compiled catalog and translation parameters, including when Python optimization is enabled. Existing packages are never overwritten; resolve a previous build according to its current purpose before rebuilding.
+The build validates Python syntax, checks that every message has a Polish translation, compiles the gettext catalog, runs the test suite, and creates `Installfiles/xmplayAccessibility-1.4.3.nvda-addon` inside the repository. A second validator checks the archive, source parity, compiled catalog and translation parameters, including when Python optimization is enabled. Existing packages are never overwritten; resolve a previous build according to its current purpose before rebuilding.
 
 ## Compatibility
 

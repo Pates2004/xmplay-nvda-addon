@@ -17,18 +17,29 @@ class FeedbackTest(TestCase):
 		self.app.controller = mock.Mock()
 		self.app._terminated = False
 		self.app._help_announcement_counter = 0
-		self.app._track_change_token = 0
-		self.app._pending_track_change = None
+		self.now = 0.0
+		clock = mock.patch.object(self.module.time, "monotonic", side_effect=lambda: self.now)
+		clock.start()
+		self.addCleanup(clock.stop)
 		self.app._last_shortcut_check = self.module.time.monotonic()
 		self.app._schedule_monitor = mock.Mock()
 		self.app._is_xmplay_foreground = lambda: True
 		self.status = self.module.Status(1, "Track", 10000, 180, 50, 0, 0, 10, 44, 128, 2)
 		self.app._last_status = self.status
+		self.app._playback_feedback = self.module.PlaybackFeedback(self.status)
 		self.module.ui.message.reset_mock()
 		self.settings = {}
 		self.setting_patch = mock.patch.object(self.module, "get_setting", side_effect=lambda key: self.settings.get(key, True))
 		self.setting_patch.start()
 		self.addCleanup(self.setting_patch.stop)
+
+	def settle_track(self, status):
+		self.app.controller.status.side_effect = None
+		self.app.controller.status.return_value = status
+		token = self.app._playback_feedback.generation
+		self.app._check_track_change(token)
+		self.now += 0.25
+		self.app._check_track_change(token)
 
 	def test_native_command_without_feedback_still_updates_monitor_baseline(self):
 		self.settings["announceCommandFeedback"] = False
@@ -72,12 +83,11 @@ class FeedbackTest(TestCase):
 		self.app._native_shortcuts = {"kb:rightarrow": (128,)}
 		gesture = mock.Mock(normalizedIdentifiers=["kb:rightarrow"])
 		new = replace(self.status, title="Actual next track", playlist_position=1)
-		self.app.controller.status.side_effect = [self.status, self.status, new, new]
+		self.app.controller.status.side_effect = [self.status, self.status]
 		with mock.patch.object(self.module.core, "callLater", create=True) as later:
 			self.app.script_nativeShortcut(gesture)
 			self.module.ui.message.assert_not_called()
-			_, callback, token = later.call_args.args
-			callback(token)
+			self.settle_track(new)
 		self.module.ui.message.assert_called_once_with("Now playing: Actual next track")
 		self.app._poll()
 		self.module.ui.message.assert_called_once_with("Now playing: Actual next track")
@@ -85,13 +95,14 @@ class FeedbackTest(TestCase):
 	def test_repeated_skips_invalidate_the_earlier_track_callback(self):
 		self.app.controller.status.return_value = self.status
 		self.app._begin_track_change()
-		first_token = self.app._track_change_token
+		first_token = self.app._playback_feedback.generation
 		self.app._begin_track_change()
-		self.app.controller.status.return_value = replace(self.status, title="Final selected track", playlist_position=2)
+		new = replace(self.status, title="Final selected track", playlist_position=2)
+		self.app.controller.status.return_value = new
 		with mock.patch.object(self.module.core, "callLater", create=True):
 			self.app._check_track_change(first_token)
 			self.module.ui.message.assert_not_called()
-			self.app._check_track_change(self.app._track_change_token)
+			self.settle_track(new)
 		self.module.ui.message.assert_called_once_with("Now playing: Final selected track")
 
 	def test_standalone_seek_report_has_a_time_label(self):
@@ -104,7 +115,7 @@ class FeedbackTest(TestCase):
 		self.app._begin_track_change()
 		self.app.controller.status.return_value = replace(self.status, playlist_position=1)
 		with mock.patch.object(self.module.core, "callLater", create=True) as later:
-			self.app._check_track_change(self.app._track_change_token)
+			self.app._check_track_change(self.app._playback_feedback.generation)
 			self.module.ui.message.assert_not_called()
 			self.assertTrue(later.called)
 
@@ -114,19 +125,20 @@ class FeedbackTest(TestCase):
 		self.app._begin_track_change()
 		new = replace(self.status, title="Muted next track", playlist_position=1)
 		self.app.controller.status.return_value = new
-		self.app._report_native_shortcut((128,))
-		self.assertIsNone(self.app._pending_track_change)
+		with mock.patch.object(self.module.core, "callLater", create=True):
+			self.app._report_native_shortcut((128,))
+			self.settle_track(new)
+		self.assertIsNone(self.app._playback_feedback.pending)
 		self.app._poll()
 		self.module.ui.message.assert_not_called()
 
 	def test_addon_next_command_uses_the_same_confirmed_track_path(self):
 		new = replace(self.status, title="Add-on next track", playlist_position=1)
-		self.app.controller.status.side_effect = [self.status, self.status, new]
+		self.app.controller.status.side_effect = [self.status, self.status]
 		with mock.patch.object(self.module.core, "callLater", create=True) as later:
 			self.app.script_next(None)
 			self.module.ui.message.assert_not_called()
-			_, callback, token = later.call_args.args
-			callback(token)
+			self.settle_track(new)
 		self.app.controller.command.assert_called_once_with(128)
 		self.module.ui.message.assert_called_once_with("Now playing: Add-on next track")
 
@@ -153,9 +165,9 @@ class FeedbackTest(TestCase):
 			mock.patch.object(self.module.time, "monotonic", return_value=10),
 			mock.patch.object(self.module.core, "callLater", create=True) as later,
 		):
-			self.app._check_track_change(self.app._track_change_token)
+			self.app._check_track_change(self.app._playback_feedback.generation)
 			later.assert_not_called()
-		self.assertIsNone(self.app._pending_track_change)
+		self.assertIsNone(self.app._playback_feedback.pending)
 		self.module.ui.message.assert_not_called()
 
 	def test_explicit_full_time_report_keeps_elapsed_remaining_and_total_labels(self):
@@ -167,9 +179,9 @@ class FeedbackTest(TestCase):
 		self.app.controller.status.return_value = self.status
 		self.app._begin_track_change()
 		self.app._is_xmplay_foreground = lambda: False
-		self.app.controller.status.return_value = replace(self.status, title="Background track")
-		self.app._check_track_change(self.app._track_change_token)
-		self.assertIsNone(self.app._pending_track_change)
+		with mock.patch.object(self.module.core, "callLater", create=True):
+			self.settle_track(replace(self.status, title="Background track"))
+		self.assertIsNone(self.app._playback_feedback.pending)
 		self.module.ui.message.assert_not_called()
 
 	def test_track_callback_does_not_query_player_after_termination(self):
@@ -177,6 +189,84 @@ class FeedbackTest(TestCase):
 		self.app._begin_track_change()
 		self.app.controller.status.reset_mock()
 		self.app._terminated = True
-		self.app._check_track_change(self.app._track_change_token)
+		self.app._check_track_change(self.app._playback_feedback.generation)
 		self.app.controller.status.assert_not_called()
 		self.module.ui.message.assert_not_called()
+
+	def test_monitor_does_not_announce_a_new_title_while_the_track_is_still_stopped(self):
+		self.app.controller.status.return_value = replace(
+			self.status, title="Actual next track", playlist_position=1, state=0,
+		)
+		self.app._poll()
+		self.module.ui.message.assert_not_called()
+
+	def test_native_skip_does_not_finish_on_the_first_changed_title(self):
+		self.app._native_shortcuts = {"kb:rightarrow": (128,)}
+		self.app.controller.status.side_effect = [
+			self.status, replace(self.status, title="Previous track metadata refreshed"),
+		]
+		with mock.patch.object(self.module.core, "callLater", create=True):
+			self.app.script_nativeShortcut(mock.Mock(normalizedIdentifiers=["kb:rightarrow"]))
+		self.module.ui.message.assert_not_called()
+
+	def test_reported_monitor_sequence_has_one_title_without_loading_states(self):
+		new = replace(self.status, title="Actual next track", playlist_position=1)
+		for instant, status in (
+			(0, replace(self.status, title="Previous track metadata refreshed")),
+			(0.1, replace(new, state=0)), (0.25, new), (0.5, new), (0.75, new),
+		):
+			self.now = instant
+			self.app.controller.status.return_value = status
+			self.app._poll()
+		self.module.ui.message.assert_called_once_with("Now playing: Actual next track")
+
+	def test_explicit_stop_remains_immediate_and_cancels_pending_track_speech(self):
+		self.app.controller.status.return_value = self.status
+		self.app._begin_track_change()
+		self.app.controller.status.return_value = replace(self.status, state=0)
+		with mock.patch.object(self.module.core, "callLater", create=True) as later:
+			self.app._report_native_shortcut((81,))
+			later.assert_not_called()
+		self.assertIsNone(self.app._playback_feedback.pending)
+		self.module.ui.message.assert_called_once_with("Stopped")
+		self.app._poll()
+		self.module.ui.message.assert_called_once_with("Stopped")
+
+	def test_volume_status_read_does_not_consume_a_pending_automatic_track_change(self):
+		new = replace(self.status, title="Track after volume read", playlist_position=1)
+		self.app.controller.status.return_value = new
+		self.app._report_native_shortcut((512,))
+		self.module.ui.message.reset_mock()
+		self.app._poll()
+		self.now += 0.25
+		self.app._poll()
+		self.module.ui.message.assert_called_once_with("Now playing: Track after volume read")
+
+	def test_pre_command_read_cannot_replace_the_confirmed_track_with_a_loading_sample(self):
+		new = replace(self.status, title="Actual next track", playlist_position=1)
+		self.app._native_shortcuts = {"kb:rightarrow": (128,)}
+		self.app.controller.status.side_effect = [replace(new, state=0), self.status]
+		with mock.patch.object(self.module.core, "callLater", create=True):
+			self.app.script_nativeShortcut(mock.Mock(normalizedIdentifiers=["kb:rightarrow"]))
+			self.settle_track(self.status)
+			self.module.ui.message.assert_not_called()
+			self.settle_track(new)
+		self.module.ui.message.assert_called_once_with("Now playing: Actual next track")
+
+	def test_state_only_preference_reports_the_final_state_without_the_track_title(self):
+		self.settings["announceTrackChanges"] = False
+		self.app._playback_feedback.reset(replace(self.status, state=0))
+		self.app.controller.status.return_value = replace(self.status, title="Loaded track", playlist_position=1)
+		self.app._poll()
+		self.now = 0.25
+		self.app._poll()
+		self.module.ui.message.assert_called_once_with("Playing")
+
+	def test_failed_post_command_status_cancels_the_transition_without_replaying(self):
+		self.app._native_shortcuts = {"kb:rightarrow": (128,)}
+		self.app.controller.status.side_effect = [self.status, self.module.XMPlayError("Status unavailable")]
+		gesture = mock.Mock(normalizedIdentifiers=["kb:rightarrow"])
+		self.app.script_nativeShortcut(gesture)
+		self.assertIsNone(self.app._playback_feedback.pending)
+		self.app.controller.commands.assert_called_once_with((128,))
+		gesture.send.assert_not_called()

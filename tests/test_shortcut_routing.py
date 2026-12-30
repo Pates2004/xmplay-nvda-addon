@@ -48,6 +48,7 @@ class ShortcutRoutingTest(TestCase):
 	def setUp(self):
 		self.app = object.__new__(self.module.AppModule)
 		self.app.controller = mock.Mock()
+		self.app._playback_feedback = self.module.PlaybackFeedback()
 		self.app._native_shortcuts = {"kb:space": (80,), "kb:q": (516,)}
 		self.app._report_native_shortcut = mock.Mock()
 		self.gesture = mock.Mock(normalizedIdentifiers=["kb:space"])
